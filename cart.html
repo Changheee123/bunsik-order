@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>분식당 — 장바구니</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <button class="back-btn" onclick="window.location.href='main.html'" aria-label="뒤로 가기">←</button>
+    <div></div>
+  </div>
+
+  <div class="cart-page">
+    <h1 class="page-title">장바구니</h1>
+    <div id="cartContent"></div>
+  </div>
+
+</div>
+
+<script src="js/data.js"></script>
+<script>
+  if (!Auth.requireLogin()) { /* redirected */ }
+
+  function render() {
+    const items = Cart.detailed();
+    const contentEl = document.getElementById('cartContent');
+
+    if (items.length === 0) {
+      contentEl.innerHTML = `
+        <div class="empty-state" style="padding-top:40px;">
+          <span class="glyph">🛒</span>
+          <h3>장바구니가 비어있어요</h3>
+          <p>메뉴를 둘러보고 담아보세요.</p>
+          <button class="btn-primary" onclick="window.location.href='main.html'">메뉴 보러 가기</button>
+        </div>
+      `;
+      return;
+    }
+
+    const itemsHtml = items.map(item => `
+      <div class="cart-item" data-id="${item.id}">
+        <div class="thumb">${item.emoji}</div>
+        <div class="info">
+          <div class="name">${item.name}</div>
+          <div class="unit-price">${formatPrice(item.price)}</div>
+        </div>
+        <div class="qty-control">
+          <button data-action="minus" data-id="${item.id}" aria-label="수량 줄이기">−</button>
+          <span class="qty-num">${item.qty}</span>
+          <button data-action="plus" data-id="${item.id}" aria-label="수량 늘리기">+</button>
+        </div>
+        <div class="item-total">${formatPrice(item.subtotal)}</div>
+      </div>
+    `).join('');
+
+    const totalPrice = Cart.totalPrice();
+    const deliveryFee = 0;
+
+    contentEl.innerHTML = `
+      <div>${itemsHtml}</div>
+      <div class="summary-box">
+        <div class="summary-row"><span>주문 금액</span><span>${formatPrice(totalPrice)}</span></div>
+        <div class="summary-row"><span>포장비</span><span>0원</span></div>
+        <div class="summary-row total"><span>총 결제 금액</span><span>${formatPrice(totalPrice + deliveryFee)}</span></div>
+      </div>
+      <div class="checkout-bar">
+        <button class="btn-primary" id="checkoutBtn">결제하기 · ${formatPrice(totalPrice + deliveryFee)}</button>
+      </div>
+    `;
+
+    contentEl.querySelectorAll('[data-action]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        const current = Cart.get().find(i => i.id === id);
+        if (!current) return;
+        const newQty = btn.dataset.action === 'plus' ? current.qty + 1 : current.qty - 1;
+        Cart.setQty(id, newQty);
+        render();
+      });
+    });
+
+    document.getElementById('checkoutBtn').addEventListener('click', () => {
+      window.location.href = 'payment.html';
+    });
+  }
+
+  render();
+</script>
+</body>
+</html>

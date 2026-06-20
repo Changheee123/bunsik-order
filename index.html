@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>분식당 — 로그인</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <div class="auth-screen">
+    <div class="auth-hero">
+      <span class="glyph">🍢</span>
+      <h1>분식당</h1>
+      <p>줄 서지 말고, 미리 시켜두고<br>바로 찾아가세요.</p>
+    </div>
+
+    <!-- 로그인 폼 -->
+    <div id="loginForm" class="form-block">
+      <div class="field">
+        <label for="loginUsername">아이디</label>
+        <input type="text" id="loginUsername" placeholder="아이디를 입력하세요" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="loginPassword">비밀번호</label>
+        <input type="password" id="loginPassword" placeholder="비밀번호를 입력하세요" autocomplete="current-password">
+      </div>
+      <p id="loginError" style="color:#D6452C; font-size:13px; margin:-4px 0 14px; display:none;"></p>
+      <button class="btn-primary" id="loginSubmit">로그인</button>
+      <div class="auth-switch">
+        계정이 없으신가요?
+        <button id="goRegister">회원가입</button>
+      </div>
+    </div>
+
+    <!-- 회원가입 폼 -->
+    <div id="registerForm" class="form-block hidden">
+      <div class="field">
+        <label for="regName">이름</label>
+        <input type="text" id="regName" placeholder="이름을 입력하세요" autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="regPhone">전화번호</label>
+        <input type="tel" id="regPhone" placeholder="010-0000-0000" autocomplete="tel">
+      </div>
+      <div class="field">
+        <label for="regUsername">아이디</label>
+        <input type="text" id="regUsername" placeholder="사용할 아이디" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="regPassword">비밀번호</label>
+        <input type="password" id="regPassword" placeholder="비밀번호를 입력하세요" autocomplete="new-password">
+      </div>
+      <p id="regError" style="color:#D6452C; font-size:13px; margin:-4px 0 14px; display:none;"></p>
+      <button class="btn-primary" id="registerSubmit">회원가입하고 시작하기</button>
+      <div class="auth-switch">
+        이미 계정이 있으신가요?
+        <button id="goLogin">로그인</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/data.js"></script>
+<script>
+  // 이미 로그인된 상태라면 메인으로
+  if (Auth.getUser()) {
+    window.location.href = 'main.html';
+  }
+
+  const loginForm = document.getElementById('loginForm');
+  const registerForm = document.getElementById('registerForm');
+
+  document.getElementById('goRegister').addEventListener('click', () => {
+    loginForm.classList.add('hidden');
+    registerForm.classList.remove('hidden');
+  });
+  document.getElementById('goLogin').addEventListener('click', () => {
+    registerForm.classList.add('hidden');
+    loginForm.classList.remove('hidden');
+  });
+
+  document.getElementById('loginSubmit').addEventListener('click', () => {
+    const username = document.getElementById('loginUsername').value.trim();
+    const password = document.getElementById('loginPassword').value.trim();
+    const errorEl = document.getElementById('loginError');
+    if (!username || !password) {
+      errorEl.textContent = '아이디와 비밀번호를 모두 입력해주세요.';
+      errorEl.style.display = 'block';
+      return;
+    }
+    // 데모용 로그인: 입력하면 통과 처리
+    Auth.login(username);
+    window.location.href = 'main.html';
+  });
+
+  document.getElementById('registerSubmit').addEventListener('click', () => {
+    const name = document.getElementById('regName').value.trim();
+    const phone = document.getElementById('regPhone').value.trim();
+    const username = document.getElementById('regUsername').value.trim();
+    const password = document.getElementById('regPassword').value.trim();
+    const errorEl = document.getElementById('regError');
+    if (!name || !phone || !username || !password) {
+      errorEl.textContent = '모든 항목을 입력해주세요.';
+      errorEl.style.display = 'block';
+      return;
+    }
+    Auth.register(name, phone, username);
+    window.location.href = 'main.html';
+  });
+
+  // 엔터 키로도 제출
+  document.getElementById('loginPassword').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') document.getElementById('loginSubmit').click();
+  });
+  document.getElementById('regPassword').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') document.getElementById('registerSubmit').click();
+  });
+</script>
+</body>
+</html>

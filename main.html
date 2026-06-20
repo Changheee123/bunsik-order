@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>분식당 — 메뉴</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">🍢 분식당</div>
+    <a href="mypage.html" class="icon-btn" aria-label="마이페이지">👤</a>
+  </div>
+
+  <div class="category-tabs" id="categoryTabs"></div>
+
+  <div class="menu-list" id="menuList"></div>
+
+  <div class="cart-bar" id="cartBar">
+    <div class="cart-bar-inner">
+      <div class="cart-bar-left">
+        <span class="cart-bar-count" id="cartCount">0</span>
+        <span class="cart-bar-total" id="cartTotal">0원</span>
+      </div>
+      <button class="cart-bar-cta" onclick="window.location.href='cart.html'">장바구니 보기</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/data.js"></script>
+<script>
+  if (!Auth.requireLogin()) { /* redirected */ }
+
+  let currentCategory = '전체';
+
+  function renderTabs() {
+    const tabsEl = document.getElementById('categoryTabs');
+    tabsEl.innerHTML = CATEGORIES.map(cat =>
+      `<button class="cat-tab ${cat === currentCategory ? 'active' : ''}" data-cat="${cat}">${cat}</button>`
+    ).join('');
+    tabsEl.querySelectorAll('.cat-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentCategory = btn.dataset.cat;
+        renderTabs();
+        renderMenu();
+      });
+    });
+  }
+
+  function renderMenu() {
+    const listEl = document.getElementById('menuList');
+    const items = currentCategory === '전체' ? MENU : MENU.filter(m => m.category === currentCategory);
+    listEl.innerHTML = items.map(m => `
+      <div class="menu-card" data-id="${m.id}">
+        <div class="thumb">${m.emoji}</div>
+        <div class="info">
+          <div class="row1">
+            <span class="name">${m.name}</span>
+            ${m.badge ? `<span class="badge">${m.badge}</span>` : ''}
+          </div>
+          <p class="desc">${m.desc}</p>
+          <span class="price">${formatPrice(m.price)}</span>
+        </div>
+        <button class="add-btn" data-add="${m.id}" aria-label="${m.name} 담기">+</button>
+      </div>
+    `).join('');
+
+    listEl.querySelectorAll('[data-add]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        Cart.add(btn.dataset.add);
+        btn.classList.remove('bump');
+        requestAnimationFrame(() => btn.classList.add('bump'));
+        updateCartBar();
+      });
+    });
+
+    listEl.querySelectorAll('.menu-card').forEach(card => {
+      card.addEventListener('click', () => {
+        window.location.href = `detail.html?id=${card.dataset.id}`;
+      });
+    });
+  }
+
+  function updateCartBar() {
+    const count = Cart.totalCount();
+    const total = Cart.totalPrice();
+    document.getElementById('cartCount').textContent = count;
+    document.getElementById('cartTotal').textContent = formatPrice(total);
+    document.getElementById('cartBar').classList.toggle('visible', count > 0);
+  }
+
+  renderTabs();
+  renderMenu();
+  updateCartBar();
+</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>분식당 — 메뉴 상세</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .detail-hero {
+    width: 100%;
+    aspect-ratio: 1.4;
+    background: var(--accent-soft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 88px;
+  }
+  .detail-body { padding: 22px 20px 110px; }
+  .detail-title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 6px; }
+  .detail-price { font-size: 18px; font-weight: 800; color: var(--accent); margin-bottom: 14px; }
+  .detail-desc { font-size: 14.5px; color: var(--ink-soft); line-height: 1.6; margin-bottom: 18px; }
+  .detail-meta-row { display:flex; gap:8px; margin-bottom: 18px; }
+  .qty-stepper {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 18px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius-lg); margin-bottom: 0;
+  }
+  .qty-stepper .label { font-weight: 700; font-size: 14.5px; }
+  .qty-stepper-control { display:flex; align-items:center; gap:16px; }
+  .qty-stepper-control button {
+    width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--line);
+    background: var(--bg); font-size: 17px; font-weight: 700; display:flex;align-items:center;justify-content:center;
+  }
+  .qty-stepper-control .num { font-size: 16px; font-weight: 800; min-width: 20px; text-align:center; }
+  .sticky-add {
+    position: sticky; bottom: 0; background: var(--bg); padding: 14px 20px 22px; margin: 20px -20px 0;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <button class="back-btn" onclick="window.location.href='main.html'" aria-label="뒤로 가기">←</button>
+    <div></div>
+  </div>
+
+  <div class="detail-hero" id="detailHero"></div>
+
+  <div class="detail-body">
+    <h1 class="detail-title" id="detailName"></h1>
+    <div class="detail-price" id="detailPrice"></div>
+    <p class="detail-desc" id="detailDesc"></p>
+
+    <div class="qty-stepper">
+      <span class="label">수량</span>
+      <div class="qty-stepper-control">
+        <button id="qtyMinus" aria-label="수량 줄이기">−</button>
+        <span class="num" id="qtyNum">1</span>
+        <button id="qtyPlus" aria-label="수량 늘리기">+</button>
+      </div>
+    </div>
+
+    <div class="sticky-add">
+      <button class="btn-primary" id="addToCartBtn">장바구니에 담기</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/data.js"></script>
+<script>
+  if (!Auth.requireLogin()) { /* redirected */ }
+
+  const params = new URLSearchParams(window.location.search);
+  const menuId = params.get('id');
+  const menu = MENU.find(m => m.id === menuId);
+
+  if (!menu) {
+    window.location.href = 'main.html';
+  } else {
+    document.getElementById('detailHero').textContent = menu.emoji;
+    document.getElementById('detailName').textContent = menu.name;
+    document.getElementById('detailPrice').textContent = formatPrice(menu.price);
+    document.getElementById('detailDesc').textContent = menu.desc;
+  }
+
+  let qty = 1;
+  function renderQty() { document.getElementById('qtyNum').textContent = qty; }
+  document.getElementById('qtyMinus').addEventListener('click', () => {
+    if (qty > 1) { qty--; renderQty(); }
+  });
+  document.getElementById('qtyPlus').addEventListener('click', () => {
+    qty++; renderQty();
+  });
+
+  document.getElementById('addToCartBtn').addEventListener('click', () => {
+    const items = Cart.get();
+    const existing = items.find(i => i.id === menuId);
+    if (existing) {
+      existing.qty += qty;
+    } else {
+      items.push({ id: menuId, qty });
+    }
+    Cart.save(items);
+    window.location.href = 'cart.html';
+  });
+</script>
+</body>
+</html>

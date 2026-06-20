@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>분식당 — 결제</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .pay-page { padding: 0 20px 20px; flex: 1; }
+  .section-label { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin: 22px 0 10px; }
+  .order-mini-list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px; }
+  .order-mini-row { display:flex; justify-content:space-between; font-size: 14px; padding: 5px 0; }
+  .order-mini-row .qty { color: var(--ink-soft); margin-left: 4px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <button class="back-btn" onclick="window.location.href='cart.html'" aria-label="뒤로 가기">←</button>
+    <div></div>
+  </div>
+
+  <div class="pay-page">
+    <h1 class="page-title">결제</h1>
+
+    <div class="section-label">주문 내역</div>
+    <div class="order-mini-list" id="orderMiniList"></div>
+
+    <div class="section-label">결제 수단</div>
+    <div class="pay-method" id="payMethod">
+      <div class="pay-option selected" data-method="card">
+        <span class="radio"></span>
+        <span class="label">신용/체크카드</span>
+      </div>
+      <div class="pay-option" data-method="kakao">
+        <span class="radio"></span>
+        <span class="label">카카오페이</span>
+      </div>
+      <div class="pay-option" data-method="meet">
+        <span class="radio"></span>
+        <span class="label">만나서 결제 (현장 결제)</span>
+      </div>
+    </div>
+
+    <div class="summary-box">
+      <div class="summary-row total"><span>총 결제 금액</span><span id="payTotal">0원</span></div>
+    </div>
+
+    <div class="checkout-bar">
+      <button class="btn-primary" id="payConfirmBtn">결제하기</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/data.js"></script>
+<script>
+  if (!Auth.requireLogin()) { /* redirected */ }
+
+  const items = Cart.detailed();
+  if (items.length === 0) {
+    window.location.href = 'main.html';
+  }
+
+  document.getElementById('orderMiniList').innerHTML = items.map(i => `
+    <div class="order-mini-row">
+      <span>${i.name}<span class="qty">x${i.qty}</span></span>
+      <span>${formatPrice(i.subtotal)}</span>
+    </div>
+  `).join('');
+
+  const totalPrice = Cart.totalPrice();
+  document.getElementById('payTotal').textContent = formatPrice(totalPrice);
+
+  let selectedMethod = 'card';
+  document.querySelectorAll('.pay-option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      document.querySelectorAll('.pay-option').forEach(o => o.classList.remove('selected'));
+      opt.classList.add('selected');
+      selectedMethod = opt.dataset.method;
+    });
+  });
+
+  document.getElementById('payConfirmBtn').addEventListener('click', () => {
+    const order = Orders.create(items, totalPrice);
+    Cart.clear();
+    window.location.href = `complete.html?orderId=${order.id}`;
+  });
+</script>
+</body>
+</html>

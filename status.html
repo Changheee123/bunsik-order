@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>분식당 — 주문 상태</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .demo-hint {
+    text-align: center; font-size: 12.5px; color: var(--ink-soft);
+    background: var(--accent-soft); border-radius: var(--radius-md);
+    padding: 10px 14px; margin-bottom: 18px; line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <button class="back-btn" onclick="window.location.href='main.html'" aria-label="뒤로 가기">←</button>
+    <div></div>
+  </div>
+
+  <div class="status-page">
+    <h1 class="page-title">주문 상태</h1>
+
+    <div class="status-stepper" id="stepper"></div>
+
+    <div class="status-card" id="orderCard"></div>
+
+    <p class="demo-hint">실제 매장 연동 없이 동작하는 데모예요. 아래 버튼으로 상태 변화를 직접 확인해보세요.</p>
+    <button class="btn-primary" id="advanceBtn">다음 단계로 진행 (데모)</button>
+  </div>
+
+</div>
+
+<script src="js/data.js"></script>
+<script>
+  if (!Auth.requireLogin()) { /* redirected */ }
+
+  const params = new URLSearchParams(window.location.search);
+  const orderId = params.get('orderId');
+  let order = Orders.getById(orderId);
+
+  if (!order) {
+    window.location.href = 'mypage.html';
+  }
+
+  const STEPS = [
+    { key: '접수', label: '접수', icon: '📝' },
+    { key: '조리중', label: '조리중', icon: '🔥' },
+    { key: '완료', label: '완료', icon: '🎉' },
+  ];
+
+  function render() {
+    order = Orders.getById(orderId);
+    const currentIdx = STEPS.findIndex(s => s.key === order.status);
+
+    document.getElementById('stepper').innerHTML = STEPS.map((s, i) => {
+      const state = i < currentIdx ? 'done' : i === currentIdx ? 'active' : '';
+      const connector = i < STEPS.length - 1
+        ? `<div class="step-connector ${i < currentIdx ? 'done' : ''}"></div>`
+        : '';
+      return `
+        <div class="step ${state}">
+          <div class="dot">${i <= currentIdx ? s.icon : ''}</div>
+          <div class="label">${s.label}</div>
+        </div>
+        ${connector}
+      `;
+    }).join('');
+
+    const itemsHtml = order.items.map(i => `
+      <div class="item-line"><span>${i.name} x${i.qty}</span><span>${formatPrice(i.subtotal)}</span></div>
+    `).join('');
+
+    document.getElementById('orderCard').innerHTML = `
+      <div class="order-meta">
+        <span>주문번호 ${order.id}</span>
+        <span>${new Date(order.createdAt).toLocaleString('ko-KR')}</span>
+      </div>
+      ${itemsHtml}
+      <div class="item-line" style="font-weight:800; border-top:1px dashed var(--line); margin-top:6px; padding-top:10px;">
+        <span>합계</span><span>${formatPrice(order.totalPrice)}</span>
+      </div>
+    `;
+
+    const advanceBtn = document.getElementById('advanceBtn');
+    if (order.status === '완료') {
+      advanceBtn.textContent = '주문이 완료됐어요';
+      advanceBtn.disabled = true;
+    }
+  }
+
+  document.getElementById('advanceBtn').addEventListener('click', () => {
+    Orders.advanceStatus(orderId);
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>

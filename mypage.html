@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>분식당 — 마이페이지</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .logout-link { font-size: 13px; color: var(--ink-soft); font-weight: 600; margin-left: auto; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <button class="back-btn" onclick="window.location.href='main.html'" aria-label="뒤로 가기">←</button>
+    <button class="logout-link" id="logoutBtn">로그아웃</button>
+  </div>
+
+  <div class="profile-header">
+    <div class="profile-avatar">👤</div>
+    <div>
+      <div class="profile-name" id="profileName"></div>
+      <div class="profile-phone" id="profilePhone"></div>
+    </div>
+  </div>
+
+  <h2 style="padding:0 20px; font-size:16px; font-weight:800; margin:6px 0 14px;">주문 내역</h2>
+  <div class="order-history-list" id="historyList"></div>
+
+</div>
+
+<script src="js/data.js"></script>
+<script>
+  if (!Auth.requireLogin()) { /* redirected */ }
+
+  const user = Auth.getUser();
+  document.getElementById('profileName').textContent = user.name ? `${user.name}님` : `${user.username}님`;
+  document.getElementById('profilePhone').textContent = user.phone || '';
+
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    Auth.logout();
+    window.location.href = 'index.html';
+  });
+
+  function render() {
+    const orders = Orders.getAll();
+    const listEl = document.getElementById('historyList');
+
+    if (orders.length === 0) {
+      listEl.innerHTML = `
+        <div class="empty-state" style="padding-top:20px;">
+          <span class="glyph">🧾</span>
+          <h3>아직 주문 내역이 없어요</h3>
+          <p>첫 주문을 시작해보세요.</p>
+          <button class="btn-primary" onclick="window.location.href='main.html'">메뉴 보러 가기</button>
+        </div>
+      `;
+      return;
+    }
+
+    listEl.innerHTML = orders.map(order => {
+      const itemsSummary = order.items.map(i => `${i.name} x${i.qty}`).join(', ');
+      const dateStr = new Date(order.createdAt).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      return `
+        <div class="history-card">
+          <div class="top-row">
+            <span class="date">${dateStr}</span>
+            <span class="status-pill ${order.status}">${order.status}</span>
+          </div>
+          <p class="items-summary">${itemsSummary}</p>
+          <div class="bottom-row">
+            <span class="total-price">${formatPrice(order.totalPrice)}</span>
+            <button class="reorder-btn" data-reorder="${order.id}">재주문</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('[data-reorder]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ord = Orders.getById(btn.dataset.reorder);
+        if (!ord) return;
+        const cartItems = ord.items.map(i => ({ id: i.id, qty: i.qty }));
+        Cart.save(cartItems);
+        window.location.href = 'cart.html';
+      });
+    });
+  }
+
+  render();
+</script>
+</body>
+</html>
